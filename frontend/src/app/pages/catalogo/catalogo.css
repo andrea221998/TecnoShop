@@ -27,3 +27,16 @@
   padding: 0;
   list-style: none;
 }
+
+.contenido {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .contenido {
+    grid-template-columns: 1fr;
+  }
+}
