@@ -1,6 +1,6 @@
 import { HttpInterceptorFn, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { ArticuloApi, ArticuloDetalle, ArticuloDetalleApi } from '../models/articulo';
+import { ArticuloApi, ArticuloDetalle, ArticuloDetalleApi, Referencia } from '../models/articulo';
 import { ARTICULOS_PRUEBA } from './articulos-prueba';
 import { manejarAuthPrueba } from './auth-prueba';
 import { responder } from './respuesta-prueba';
@@ -19,6 +19,14 @@ export const datosPruebaInterceptor: HttpInterceptorFn = (req, next) => {
 
   if (req.method === 'GET' && ruta === '/articulos') {
     return responder(200, filtrarArticulos(ARTICULOS_PRUEBA, req.params));
+  }
+
+  if (req.method === 'GET' && ruta === '/marcas') {
+    return responder(200, opciones(ARTICULOS_PRUEBA, 'marca_id', 'marca'));
+  }
+
+  if (req.method === 'GET' && ruta === '/categorias') {
+    return responder(200, opciones(ARTICULOS_PRUEBA, 'categoria_id', 'categoria'));
   }
 
   const detalle = ruta.match(/^\/articulos\/(\d+)$/);
@@ -52,6 +60,18 @@ export function filtrarArticulos(articulos: ArticuloDetalle[], params: HttpParam
       const { descripcion, ...lista } = aDetalleApi(a);
       return lista;
     });
+}
+
+/** Marcas o categorías sin repetir, ordenadas por nombre, como GET /api/marcas y /api/categorias. */
+function opciones(
+  articulos: ArticuloDetalle[],
+  id: 'marca_id' | 'categoria_id',
+  nombre: 'marca' | 'categoria',
+): Referencia[] {
+  const unicas = new Map(articulos.map((a) => [a[id], a[nombre]]));
+  return [...unicas]
+    .map(([clave, valor]) => ({ id: clave, nombre: valor }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre));
 }
 
 /** 'Audífonos' -> 'audifonos', igual que normalizar() en backend/app/db.py. */

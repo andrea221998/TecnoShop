@@ -6,6 +6,7 @@ import {
   ArticuloDetalle,
   ArticuloDetalleApi,
   FiltrosArticulos,
+  Referencia,
 } from '../models/articulo';
 import { Api, ParametrosConsulta } from './api';
 
@@ -19,6 +20,16 @@ export class ArticulosService {
     return this.api
       .get<ArticuloApi[]>('/articulos', limpiar(filtros))
       .pipe(map((lista) => lista.map(desdeApi)));
+  }
+
+  /** Opciones del filtro de marca (R03), ordenadas por nombre. */
+  marcas(): Observable<Referencia[]> {
+    return this.api.get<Referencia[]>('/marcas');
+  }
+
+  /** Opciones del filtro de categoría (R03). */
+  categorias(): Observable<Referencia[]> {
+    return this.api.get<Referencia[]>('/categorias');
   }
 
   obtener(id: number): Observable<ArticuloDetalle> {

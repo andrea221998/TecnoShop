@@ -1,0 +1,60 @@
+<form class="panel" aria-labelledby="titulo-filtros" (submit)="alAplicar($event)">
+  <h2 id="titulo-filtros" class="titulo">Filtros</h2>
+
+  <label class="campo">
+    <span>Marca</span>
+    <select name="marca" (change)="marcaId.set(valor($event))">
+      <option value="" [selected]="marcaId() === ''">Todas</option>
+      @for (marca of marcas(); track marca.id) {
+        <option [value]="marca.id" [selected]="marcaId() === '' + marca.id">
+          {{ marca.nombre }}
+        </option>
+      }
+    </select>
+  </label>
+
+  <label class="campo">
+    <span>Categoría</span>
+    <select name="categoria" (change)="categoriaId.set(valor($event))">
+      <option value="" [selected]="categoriaId() === ''">Todas</option>
+      @for (categoria of categorias(); track categoria.id) {
+        <option [value]="categoria.id" [selected]="categoriaId() === '' + categoria.id">
+          {{ categoria.nombre }}
+        </option>
+      }
+    </select>
+  </label>
+
+  <fieldset class="precio">
+    <legend>Precio (COP)</legend>
+    <label class="campo">
+      <span>Mínimo</span>
+      <input
+        name="precio-min"
+        inputmode="numeric"
+        placeholder="0"
+        [value]="precioMin()"
+        (input)="precioMin.set(valor($event))"
+      />
+    </label>
+    <label class="campo">
+      <span>Máximo</span>
+      <input
+        name="precio-max"
+        inputmode="numeric"
+        placeholder="Sin límite"
+        [value]="precioMax()"
+        (input)="precioMax.set(valor($event))"
+      />
+    </label>
+  </fieldset>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="acciones">
+    <button type="submit" class="aplicar">Aplicar filtros</button>
+    <button type="button" class="limpiar" (click)="alLimpiar()">Limpiar filtros</button>
+  </div>
+</form>
