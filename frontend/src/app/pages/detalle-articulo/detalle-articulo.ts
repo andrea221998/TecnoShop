@@ -3,7 +3,7 @@ import { Component, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 import { ArticuloDetalle } from '../../core/models/articulo';
 import { ArticulosService } from '../../core/services/articulos';
 
@@ -15,6 +15,12 @@ interface EstadoDetalle {
 }
 
 const CARGANDO: EstadoDetalle = { cargando: true, error: null, articulo: null };
+const NO_ENCONTRADO: EstadoDetalle = { cargando: false, error: 'no-encontrado', articulo: null };
+
+/** Un id válido es un entero positivo; cualquier otra cosa en la URL se trata como "no existe". */
+function idValido(id: string): boolean {
+  return /^[1-9]\d*$/.test(id);
+}
 
 /**
  * Vista ampliada del artículo (T27 · R04).
@@ -42,18 +48,22 @@ export class DetalleArticulo {
 
   protected readonly estado = toSignal(
     toObservable(this.id).pipe(
+      // Al cambiar de artículo, la imagen nueva merece su propio intento de carga.
+      tap(() => this.imagenFallo.set(false)),
       switchMap((id) =>
-        this.articulos.obtener(Number(id)).pipe(
-          map((articulo): EstadoDetalle => ({ cargando: false, error: null, articulo })),
-          catchError((e: HttpErrorResponse) =>
-            of<EstadoDetalle>({
-              cargando: false,
-              error: e.status === 404 ? 'no-encontrado' : 'red',
-              articulo: null,
-            }),
-          ),
-          startWith(CARGANDO),
-        ),
+        !idValido(id)
+          ? of(NO_ENCONTRADO)
+          : this.articulos.obtener(Number(id)).pipe(
+              map((articulo): EstadoDetalle => ({ cargando: false, error: null, articulo })),
+              catchError((e: HttpErrorResponse) =>
+                of<EstadoDetalle>({
+                  cargando: false,
+                  error: e.status === 404 ? 'no-encontrado' : 'red',
+                  articulo: null,
+                }),
+              ),
+              startWith(CARGANDO),
+            ),
       ),
     ),
     { initialValue: CARGANDO },

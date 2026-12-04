@@ -29,21 +29,30 @@ const ARTICULO: ArticuloDetalle = {
   ],
 };
 
-async function crear(respuesta: Observable<ArticuloDetalle>): Promise<HTMLElement> {
+function montar(respuesta: Observable<ArticuloDetalle>, id = '7') {
+  const obtener = vi.fn(() => respuesta);
   TestBed.configureTestingModule({
     imports: [DetalleArticulo],
     providers: [
       provideRouter([]),
       { provide: LOCALE_ID, useValue: 'es-CO' },
-      { provide: ArticulosService, useValue: { obtener: () => respuesta } },
+      { provide: ArticulosService, useValue: { obtener } },
     ],
   });
   const fixture = TestBed.createComponent(DetalleArticulo);
-  fixture.componentRef.setInput('id', '7');
+  fixture.componentRef.setInput('id', id);
+  return { fixture, obtener };
+}
+
+async function estabilizar(fixture: ReturnType<typeof montar>['fixture']): Promise<HTMLElement> {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
+}
+
+async function crear(respuesta: Observable<ArticuloDetalle>): Promise<HTMLElement> {
+  return estabilizar(montar(respuesta).fixture);
 }
 
 describe('DetalleArticulo', () => {
@@ -70,5 +79,43 @@ describe('DetalleArticulo', () => {
   it('muestra un aviso si el artículo no existe (404)', async () => {
     const el = await crear(throwError(() => new HttpErrorResponse({ status: 404 })));
     expect(el.querySelector('.aviso')?.textContent).toContain('no existe');
+  });
+
+  it('con un id que no es numérico muestra "no existe" sin llamar a la API', async () => {
+    const { fixture, obtener } = montar(of(ARTICULO), 'abc');
+    const el = await estabilizar(fixture);
+    expect(obtener).not.toHaveBeenCalled();
+    expect(el.querySelector('.aviso')?.textContent).toContain('no existe');
+  });
+
+  it('al cambiar de artículo vuelve a intentar cargar la imagen', async () => {
+    const { fixture } = montar(of(ARTICULO));
+    let el = await estabilizar(fixture);
+    el.querySelector('img')?.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(el.querySelector('.sin-imagen')).not.toBeNull();
+
+    fixture.componentRef.setInput('id', '8');
+    el = await estabilizar(fixture);
+    expect(el.querySelector('.sin-imagen')).toBeNull();
+    expect(el.querySelector('img')).not.toBeNull();
+  });
+
+  it('el botón Cerrar vuelve a la página anterior', async () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    vi.spyOn(window.history, 'length', 'get').mockReturnValue(2);
+    const el = await crear(of(ARTICULO));
+    (el.querySelector('button.cerrar') as HTMLButtonElement).click();
+    expect(back).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+
+  it('la tecla Escape cierra la vista ampliada', async () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    vi.spyOn(window.history, 'length', 'get').mockReturnValue(2);
+    await crear(of(ARTICULO));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(back).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
   });
 });
