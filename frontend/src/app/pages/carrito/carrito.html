@@ -1,2 +1,111 @@
-<h1>Carrito</h1>
-<p>Vista pendiente de implementar (tarea T46).</p>
+<section class="carrito" [attr.aria-busy]="cargando()">
+  <h1 class="titulo">Tu carrito</h1>
+
+  @if (cargando()) {
+    <p class="aviso-general" role="status">Cargando tu carrito…</p>
+  } @else if (errorCarga()) {
+    <div class="aviso-general error" role="alert">
+      <p>No se pudo cargar el carrito.</p>
+      <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else if (carrito(); as c) {
+    @if (c.items.length === 0) {
+      <div class="vacio" role="status">
+        <p>Tu carrito está vacío</p>
+        <a routerLink="/" class="primario">Ver el catálogo</a>
+      </div>
+    } @else {
+      <div class="contenido">
+        <ul class="items">
+          @for (item of c.items; track item.articulo_id) {
+            <li class="item" [class.ocupado]="ocupado() === item.articulo_id">
+              @if (sinImagen().has(item.articulo_id)) {
+                <span class="imagen sin-imagen" aria-hidden="true"></span>
+              } @else {
+                <img
+                  class="imagen"
+                  [src]="item.imagen_url"
+                  [alt]="item.nombre"
+                  loading="lazy"
+                  (error)="imagenFallo(item.articulo_id)"
+                />
+              }
+
+              <div class="info">
+                <a class="nombre" [routerLink]="['/articulo', item.articulo_id]">{{
+                  item.nombre
+                }}</a>
+                <p class="unitario">
+                  {{ item.precio_unitario | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} c/u
+                </p>
+              </div>
+
+              <div class="cantidad" role="group" [attr.aria-label]="'Cantidad de ' + item.nombre">
+                <button
+                  type="button"
+                  class="menos"
+                  aria-label="Quitar una unidad"
+                  [disabled]="item.cantidad <= 1 || ocupado() === item.articulo_id"
+                  (click)="cambiar(item, item.cantidad - 1)"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  [max]="item.stock"
+                  [value]="item.cantidad"
+                  [disabled]="ocupado() === item.articulo_id"
+                  [attr.aria-label]="'Cantidad de ' + item.nombre"
+                  (change)="escribir(item, $event)"
+                />
+                <button
+                  type="button"
+                  class="mas"
+                  aria-label="Agregar una unidad"
+                  [disabled]="item.cantidad >= item.stock || ocupado() === item.articulo_id"
+                  (click)="cambiar(item, item.cantidad + 1)"
+                >
+                  +
+                </button>
+              </div>
+
+              <p class="subtotal">
+                {{ item.subtotal | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+              </p>
+
+              <button
+                type="button"
+                class="eliminar"
+                [disabled]="ocupado() === item.articulo_id"
+                (click)="eliminar(item)"
+              >
+                Eliminar
+              </button>
+
+              @if (aviso()?.articuloId === item.articulo_id) {
+                <p class="aviso-item" role="alert">{{ aviso()?.mensaje }}</p>
+              }
+            </li>
+          }
+        </ul>
+
+        <aside class="resumen" aria-labelledby="titulo-resumen">
+          <h2 id="titulo-resumen">Resumen</h2>
+          <p class="fila">
+            <span>Artículos</span>
+            <span class="total-articulos">{{ c.total_articulos }}</span>
+          </p>
+          <p class="fila total">
+            <span>Total a pagar</span>
+            <span class="total-pagar">
+              {{ c.total_pagar | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+            </span>
+          </p>
+          <a routerLink="/" class="secundario">Seguir comprando</a>
+        </aside>
+      </div>
+    }
+  }
+</section>
