@@ -3,6 +3,7 @@ import { environment } from '../../../environments/environment';
 import { ArticuloApi, ArticuloDetalle, ArticuloDetalleApi, Referencia } from '../models/articulo';
 import { ARTICULOS_PRUEBA } from './articulos-prueba';
 import { manejarAuthPrueba } from './auth-prueba';
+import { manejarCarritoPrueba } from './carrito-prueba';
 import { responder } from './respuesta-prueba';
 
 /**
@@ -39,7 +40,7 @@ export const datosPruebaInterceptor: HttpInterceptorFn = (req, next) => {
         });
   }
 
-  return manejarAuthPrueba(req, ruta) ?? next(req);
+  return manejarCarritoPrueba(req, ruta) ?? manejarAuthPrueba(req, ruta) ?? next(req);
 };
 
 /** Misma lógica que GET /api/articulos (R02, R03): sin mayúsculas ni tildes. */
