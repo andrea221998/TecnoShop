@@ -6,7 +6,7 @@
 Este documento convierte los requisitos R01–R07 del plan en una arquitectura, una lista de componentes y unas convenciones de código. Se complementa con:
 
 - [`docs/wireframes/`](wireframes/README.md): pantallas de baja fidelidad (T21, LC)
-- `backend/app/schema.sql`: modelo de datos (T19, JP)
+- `backend/app/schema.sql`: modelo de datos (T19, JP), documentado en [`docs/base-de-datos.md`](base-de-datos.md)
 - [`docs/api.md`](api.md): contrato de la API (T20, JP). **Es la fuente de verdad** para rutas, campos y errores; la sección 6 de este documento solo lo resume.
 
 ---
@@ -151,7 +151,7 @@ Cada archivo de `routes/` es un **Blueprint** con `url_prefix="/api"`, igual que
 
 ## 4. Modelo de datos
 
-Definido en `backend/app/schema.sql` (T19). Resumen:
+Definido en `backend/app/schema.sql` (T19). El detalle de cada tabla, las reglas de integridad y cómo crear y cargar la base están en [`docs/base-de-datos.md`](base-de-datos.md) (T63). Resumen:
 
 ```mermaid
 erDiagram
