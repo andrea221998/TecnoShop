@@ -7,7 +7,11 @@ import { Catalogo } from './catalogo';
 
 const ARTICULO = { id: 1, nombre: 'Samsung Galaxy A17', precio: 479900, stock: 3 } as Articulo;
 
-function crear(q: string | Params, respuesta: ReturnType<ArticulosService['buscar']>) {
+function crear(
+  q: string | Params,
+  respuesta: ReturnType<ArticulosService['buscar']>,
+  marcas: ReturnType<ArticulosService['marcas']> = of([{ id: 1, nombre: 'Samsung' }]),
+) {
   const buscar = vi.fn().mockReturnValue(respuesta);
   const params = typeof q === 'string' ? (q ? { q } : {}) : q;
   TestBed.configureTestingModule({
@@ -22,7 +26,7 @@ function crear(q: string | Params, respuesta: ReturnType<ArticulosService['busca
         provide: ArticulosService,
         useValue: {
           buscar,
-          marcas: () => of([{ id: 1, nombre: 'Samsung' }]),
+          marcas: () => marcas,
           categorias: () => of([{ id: 4, nombre: 'Parlantes' }]),
         },
       },
@@ -92,9 +96,36 @@ describe('Catalogo', () => {
     });
   });
 
-  it('R03: "Limpiar filtros" vuelve al catálogo completo', () => {
+  it('R03: "Limpiar filtros" quita los filtros y conserva la búsqueda (D03 #79)', () => {
     const { el, navigate } = crear({ q: 'jbl', marca_id: '1' }, of([ARTICULO]));
     (el.querySelector('button.limpiar') as HTMLButtonElement).click();
-    expect(navigate).toHaveBeenCalledWith([], { relativeTo: expect.anything(), queryParams: {} });
+    expect(navigate).toHaveBeenCalledWith([], {
+      relativeTo: expect.anything(),
+      queryParams: { q: 'jbl' },
+    });
+  });
+
+  it('R03: "Limpiar filtros" sin búsqueda vuelve al catálogo completo', () => {
+    const { el, navigate } = crear({ marca_id: '1' }, of([ARTICULO]));
+    (el.querySelector('button.limpiar') as HTMLButtonElement).click();
+    expect(navigate).toHaveBeenCalledWith([], {
+      relativeTo: expect.anything(),
+      queryParams: { q: null },
+    });
+  });
+
+  it('avisa si no cargan las marcas o categorías (D02 #78)', () => {
+    const { el } = crear(
+      '',
+      of([ARTICULO]),
+      throwError(() => new Error('sin conexión')),
+    );
+    expect(el.querySelector('.aviso-filtros')?.textContent).toContain('No se pudieron cargar');
+    expect(el.querySelectorAll('app-tarjeta-articulo').length).toBe(1);
+  });
+
+  it('no muestra el aviso de filtros si cargan bien', () => {
+    const { el } = crear('', of([ARTICULO]));
+    expect(el.querySelector('.aviso-filtros')).toBeNull();
   });
 });
