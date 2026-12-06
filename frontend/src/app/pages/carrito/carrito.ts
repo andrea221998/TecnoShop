@@ -51,7 +51,7 @@ export class Carrito implements OnInit {
     });
   }
 
-  protected cambiar(item: ItemCarrito, cantidad: number): void {
+  protected cambiar(item: ItemCarrito, cantidad: number, campo?: HTMLInputElement): void {
     if (cantidad === item.cantidad) {
       return;
     }
@@ -66,14 +66,14 @@ export class Carrito implements OnInit {
       });
       return;
     }
-    this.actualizar(item, this.servicio.cambiarCantidad(item.articulo_id, cantidad));
+    this.actualizar(item, this.servicio.cambiarCantidad(item.articulo_id, cantidad), campo);
   }
 
   /** Cuando el usuario escribe la cantidad a mano y sale del campo. */
   protected escribir(item: ItemCarrito, evento: Event): void {
     const campo = evento.target as HTMLInputElement;
     const cantidad = Number(campo.value);
-    this.cambiar(item, cantidad);
+    this.cambiar(item, cantidad, campo);
     if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > item.stock) {
       campo.value = String(item.cantidad);
     }
@@ -87,7 +87,16 @@ export class Carrito implements OnInit {
     this.actualizar(item, this.servicio.eliminar(item.articulo_id));
   }
 
-  private actualizar(item: ItemCarrito, peticion: Observable<CarritoCompleto>): void {
+  /**
+   * `campo` es el input de cantidad cuando el cambio se escribió a mano: si la API lo rechaza,
+   * hay que devolverlo a la cantidad real (D02 #81). Angular no lo redibuja solo porque
+   * `item.cantidad` no cambió.
+   */
+  private actualizar(
+    item: ItemCarrito,
+    peticion: Observable<CarritoCompleto>,
+    campo?: HTMLInputElement,
+  ): void {
     this.ocupado.set(item.articulo_id);
     this.aviso.set(null);
     peticion.subscribe({
@@ -97,6 +106,9 @@ export class Carrito implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.ocupado.set(null);
+        if (campo) {
+          campo.value = String(item.cantidad);
+        }
         const mensaje =
           (e.error as Partial<ErrorApi> | null)?.error?.mensaje ??
           'No se pudo actualizar el carrito. Intenta de nuevo.';
