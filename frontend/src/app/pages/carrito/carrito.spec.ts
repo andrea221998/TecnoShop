@@ -154,4 +154,27 @@ describe('Carrito', () => {
     expect(el.querySelector('.aviso-general.error')?.textContent).toContain('No se pudo cargar');
     expect(el.querySelector('.aviso-general button')?.textContent).toContain('Reintentar');
   });
+
+  it('si la API rechaza una cantidad escrita, el campo vuelve a la cantidad real (D02 #81)', () => {
+    const { fixture, servicio, texto, filas } = crear(of(CARRITO));
+    servicio.cambiarCantidad.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: {
+              error: { codigo: 'STOCK_INSUFICIENTE', mensaje: 'Solo hay 4 unidades disponibles' },
+            },
+          }),
+      ),
+    );
+    const campo = filas()[0].querySelector('.cantidad input') as HTMLInputElement;
+    campo.value = '7';
+    campo.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(servicio.cambiarCantidad).toHaveBeenCalledWith(1, 7);
+    expect(campo.value).toBe('2');
+    expect(filas()[0].querySelector('.aviso-item')?.textContent).toContain('Solo hay 4 unidades');
+    expect(texto('.total-pagar')).toBe('$130.000');
+  });
 });
