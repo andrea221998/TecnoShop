@@ -28,6 +28,15 @@
   list-style: none;
 }
 
+.aviso-filtros {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--error);
+  border-radius: 6px;
+  color: var(--error);
+  font-size: 0.9rem;
+}
+
 .contenido {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);

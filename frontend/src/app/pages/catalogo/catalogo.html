@@ -3,14 +3,20 @@
   <h1 class="titulo">Catálogo</h1>
 
   <div class="contenido">
-    <app-panel-filtros
-      class="filtros"
-      [filtros]="filtros()"
-      [marcas]="marcas()"
-      [categorias]="categorias()"
-      (aplicar)="aplicarFiltros($event)"
-      (limpiar)="limpiarFiltros()"
-    />
+    <div class="filtros">
+      @if (errorFiltros()) {
+        <p class="aviso-filtros" role="alert">
+          No se pudieron cargar las marcas y categorías. Recarga la página para intentarlo de nuevo.
+        </p>
+      }
+      <app-panel-filtros
+        [filtros]="filtros()"
+        [marcas]="marcas()"
+        [categorias]="categorias()"
+        (aplicar)="aplicarFiltros($event)"
+        (limpiar)="limpiarFiltros()"
+      />
+    </div>
 
     <div class="resultados">
       @if (e.cargando) {
