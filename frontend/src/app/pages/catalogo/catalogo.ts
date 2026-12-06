@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
@@ -39,12 +39,18 @@ export class Catalogo {
 
   protected readonly filtros = toSignal(this.filtros$, { initialValue: {} as FiltrosArticulos });
 
-  protected readonly marcas = toSignal(this.articulos.marcas().pipe(catchError(() => of([]))), {
-    initialValue: [],
-  });
+  /** D02 (#78): si no cargan las marcas o categorías, la persona debe saber que los filtros fallaron. */
+  protected readonly errorFiltros = signal(false);
+
+  protected readonly marcas = toSignal(
+    this.articulos.marcas().pipe(catchError(() => this.sinOpciones())),
+    {
+      initialValue: [],
+    },
+  );
 
   protected readonly categorias = toSignal(
-    this.articulos.categorias().pipe(catchError(() => of([]))),
+    this.articulos.categorias().pipe(catchError(() => this.sinOpciones())),
     { initialValue: [] },
   );
 
@@ -69,9 +75,20 @@ export class Catalogo {
     });
   }
 
-  /** R03: "Limpiar filtros" vuelve al catálogo completo. */
+  /**
+   * R03: "Limpiar filtros" quita los filtros y vuelve al catálogo completo de esa búsqueda.
+   * D03 (#79): conserva el texto buscado, igual que aplicarFiltros(); el buscador tiene su propio botón.
+   */
   protected limpiarFiltros(): void {
-    this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: this.filtros().q || null },
+    });
+  }
+
+  private sinOpciones() {
+    this.errorFiltros.set(true);
+    return of([]);
   }
 }
 
