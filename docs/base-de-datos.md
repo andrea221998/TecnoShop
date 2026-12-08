@@ -229,7 +229,15 @@ python -c "import sqlite3; c=sqlite3.connect('instance/tecnoshop.db'); c.execute
 
 Para deshacerlo, se vuelve a cargar la base (6.1).
 
-### 6.4 Pruebas automáticas
+### 6.4 Verificar la base (T54)
+
+```bash
+python verificar_bd.py
+```
+
+Revisa el criterio de R07 (20 artículos o más, 5 por categoría, sin campos vacíos, cada artículo con características), los tipos de precio y stock, los nombres repetidos y las llaves foráneas. Termina con código 0 si todo pasa. La guía completa de instalación está en [`docs/instalacion.md`](instalacion.md) (T62).
+
+### 6.5 Pruebas automáticas
 
 `pytest` no usa `instance/tecnoshop.db`: cada prueba crea una base temporal con `init_db()` y, para el catálogo, le carga `backend/datos_prueba.sql` (5 artículos pequeños, uno con stock 0). Ese archivo es **solo para las pruebas**; no se carga en la base de la aplicación.
 
@@ -247,3 +255,4 @@ Para deshacerlo, se vuelve a cargar la base (6.1).
 | Versión | Fecha | Cambio | Autor |
 | --- | --- | --- | --- |
 | 1.0 | 05-12-2026 | Documento inicial de la base de datos implementada | JSO |
+| 1.1 | 08-12-2026 | Agrega la verificación con `verificar_bd.py` (T54) y el enlace a la guía de instalación | JSO |
