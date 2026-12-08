@@ -12,6 +12,11 @@ export class CarritoService {
     return this.api.get<CarritoCompleto>('/carrito');
   }
 
+  /** Agrega desde la vista ampliada (R05). Si ya estaba en el carrito, la API suma la cantidad. */
+  agregar(articuloId: number, cantidad: number): Observable<CarritoCompleto> {
+    return this.api.post<CarritoCompleto>('/carrito/items', { articulo_id: articuloId, cantidad });
+  }
+
   /** Reemplaza la cantidad del artículo (no la suma). */
   cambiarCantidad(articuloId: number, cantidad: number): Observable<CarritoCompleto> {
     return this.api.put<CarritoCompleto>(`/carrito/items/${articuloId}`, { cantidad });

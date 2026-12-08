@@ -136,6 +136,100 @@
   color: var(--acento);
 }
 
+/* T47 · R05: cantidad y "Agregar al carrito" */
+.compra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+}
+
+.etiqueta {
+  font-weight: 600;
+}
+
+.cantidad {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.cantidad button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: var(--fondo-suave);
+  color: var(--texto);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.cantidad button:disabled {
+  color: var(--texto-suave);
+  cursor: not-allowed;
+}
+
+.cantidad input {
+  box-sizing: border-box;
+  width: 56px;
+  height: 40px;
+  border: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+
+.cantidad input::-webkit-outer-spin-button,
+.cantidad input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.agregar {
+  flex: 1 1 200px;
+  min-height: 44px;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--primario);
+  color: var(--sobre-primario);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.agregar:disabled {
+  background: var(--deshabilitado);
+  color: var(--texto-suave);
+  cursor: not-allowed;
+}
+
+.aviso-compra {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--error);
+  font-size: 0.95rem;
+}
+
+.aviso-compra.exito {
+  color: var(--exito);
+}
+
+.aviso-compra .enlace {
+  margin-left: 0.5rem;
+  font-weight: 600;
+}
+
+.cantidad button:focus-visible,
+.cantidad input:focus-visible,
+.agregar:focus-visible,
 .cerrar:focus-visible,
 .enlace:focus-visible {
   outline: 2px solid var(--acento);
