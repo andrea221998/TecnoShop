@@ -4,7 +4,7 @@
 | --------------------- | ----------------------------------- |
 | Tarea                 | T20 – Definir el contrato de la API |
 | Responsable           | Juan Camilo Perez (JP)              |
-| Versión               | 1.0                                 |
+| Versión               | 1.1 (ajustada a lo implementado, T63) |
 | Requisitos cubiertos  | R01, R02, R03, R04, R05, R06, R07   |
 | URL base (desarrollo) | `http://localhost:5000/api`         |
 
@@ -57,11 +57,14 @@ Todo error, en cualquier ruta, tiene esta forma:
 | `DATOS_INVALIDOS`        | 400  | Describe el campo inválido (ej. "La contraseña debe tener al menos 8 caracteres") |
 | `CORREO_EXISTE`          | 409  | Este correo ya tiene una cuenta                                                   |
 | `CREDENCIALES_INVALIDAS` | 401  | Correo o contraseña inválidos                                                     |
-| `NO_AUTENTICADO`         | 401  | Debes iniciar sesión                                                              |
+| `NO_AUTENTICADO`         | 401  | Debes iniciar sesión (si el token venció: "Tu sesión expiró, vuelve a iniciar sesión") |
 | `CSRF_INVALIDO`          | 403  | La sesión no es válida, vuelve a iniciar sesión                                   |
 | `ARTICULO_NO_EXISTE`     | 404  | El artículo no existe                                                             |
 | `NO_ESTA_EN_CARRITO`     | 404  | El artículo no está en el carrito                                                 |
-| `STOCK_INSUFICIENTE`     | 409  | Solo hay N unidades disponibles                                                   |
+| `STOCK_INSUFICIENTE`     | 409  | Solo hay N unidades disponibles (con stock 0: "El artículo está agotado")          |
+| `NO_ENCONTRADO`          | 404  | El recurso no existe (ruta que no existe en la API)                               |
+| `METODO_NO_PERMITIDO`    | 405  | Método no permitido                                                               |
+| `ERROR_HTTP`             | 4xx  | Otros errores HTTP de Flask, con su descripción                                   |
 | `ERROR_INTERNO`          | 500  | Ocurrió un error, intenta de nuevo                                                |
 
 ---
@@ -103,7 +106,7 @@ Todo error, en cualquier ruta, tiene esta forma:
     "contrasena": "Segura123"
   }
   ```
-- **Validaciones:** nombre no vacío; correo con formato válido; contraseña de mínimo 8 caracteres.
+- **Validaciones:** nombre no vacío (máximo 100 caracteres); correo con formato válido; contraseña de 8 a 128 caracteres. El correo se guarda en minúsculas.
 - **201:**
   ```json
   {
@@ -185,7 +188,8 @@ Todo error, en cualquier ruta, tiene esta forma:
   ]
   ```
 - **Sin coincidencias:** **200 con lista vacía `[]`**. No es un error; Angular muestra "Sin resultados".
-- **Errores:** 400 `DATOS_INVALIDOS` (precio no numérico, negativo, o `precio_min` mayor que `precio_max`)
+- **Orden:** por categoría y luego por nombre.
+- **Errores:** 400 `DATOS_INVALIDOS` si un parámetro numérico no es un entero positivo (texto, negativo o con decimales) o si `precio_min` es mayor que `precio_max`
 
 ### `GET /api/articulos/<id>`
 
@@ -211,7 +215,7 @@ Todo error, en cualquier ruta, tiene esta forma:
 ### `GET /api/categorias`
 
 - **Sesión:** no
-- **Uso:** llenar el filtro de categorías.
+- **Uso:** llenar el filtro de categorías. Ordenadas por `id`.
 - **200:**
   ```json
   [
@@ -223,7 +227,7 @@ Todo error, en cualquier ruta, tiene esta forma:
 ### `GET /api/marcas`
 
 - **Sesión:** no
-- **Uso:** llenar el filtro de marcas.
+- **Uso:** llenar el filtro de marcas. Ordenadas por nombre.
 - **200:**
   ```json
   [
@@ -269,7 +273,7 @@ Todas las rutas del carrito responden con el carrito completo y ya recalculado. 
 }
 ```
 
-Carrito vacío: `{ "items": [], "total_articulos": 0, "total_pagar": 0 }` → Angular muestra "Tu carrito está vacío".
+Los `items` vienen ordenados por nombre. Carrito vacío: `{ "items": [], "total_articulos": 0, "total_pagar": 0 }` → Angular muestra "Tu carrito está vacío".
 
 ### `GET /api/carrito`
 
@@ -277,7 +281,7 @@ Carrito vacío: `{ "items": [], "total_articulos": 0, "total_pagar": 0 }` → An
 
 ### `POST /api/carrito/items`
 
-- **Uso:** agregar un artículo desde el catálogo (R05).
+- **Uso:** agregar un artículo desde la vista ampliada (R05, T47).
 - **Cuerpo:**
   ```json
   { "articulo_id": 1, "cantidad": 2 }
@@ -285,7 +289,7 @@ Carrito vacío: `{ "items": [], "total_articulos": 0, "total_pagar": 0 }` → An
 - **Comportamiento:** si el artículo ya está en el carrito, **suma** la cantidad nueva a la existente.
 - **201:** carrito completo.
 - **Errores:**
-  - 400 `DATOS_INVALIDOS` (cantidad menor que 1 o no entera)
+  - 400 `DATOS_INVALIDOS` (`articulo_id` no entero, o cantidad menor que 1 o no entera)
   - 404 `ARTICULO_NO_EXISTE`
   - 409 `STOCK_INSUFICIENTE` (la cantidad final supera el stock; no se agrega nada)
 
@@ -329,3 +333,10 @@ Carrito vacío: `{ "items": [], "total_articulos": 0, "total_pagar": 0 }` → An
 ## 7. Fuera de este contrato
 
 De acuerdo con el alcance del proyecto, no hay rutas para: pagos, confirmación de pedidos, descuento de stock, administración de artículos, recuperación de contraseña ni verificación de correo.
+
+## Historial
+
+| Versión | Fecha | Cambio | Autor |
+| --- | --- | --- | --- |
+| 1.0 | 23-11-2026 | Contrato inicial (T20) | JP |
+| 1.1 | 08-12-2026 | Ajustes a lo implementado en T30, T31, T42 y T43: mensajes de sesión vencida y de artículo agotado, errores genéricos de Flask, límites de registro, validación de filtros y orden de las listas | JSO (T63) |

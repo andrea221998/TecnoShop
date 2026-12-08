@@ -1,12 +1,12 @@
 # Documento de diseño · TecnoShop
 
-**Responsable:** Johan Sotomayor (JSO), gerente de desarrollo · **Tarea:** T18 · **Versión:** 1.1 · **Fecha:** 22-11-2026
+**Responsable:** Johan Sotomayor (JSO), gerente de desarrollo · **Tareas:** T18, T63 · **Versión:** 1.2 · **Fecha:** 08-12-2026
 **Inspección:** Jennyfer Santana (T22) · **Requisitos cubiertos:** R01–R07
 
 Este documento convierte los requisitos R01–R07 del plan en una arquitectura, una lista de componentes y unas convenciones de código. Se complementa con:
 
 - [`docs/wireframes/`](wireframes/README.md): pantallas de baja fidelidad (T21, LC)
-- `backend/app/schema.sql`: modelo de datos (T19, JP)
+- `backend/app/schema.sql`: modelo de datos (T19, JP), documentado en [`docs/base-de-datos.md`](base-de-datos.md)
 - [`docs/api.md`](api.md): contrato de la API (T20, JP). **Es la fuente de verdad** para rutas, campos y errores; la sección 6 de este documento solo lo resume.
 
 ---
@@ -59,8 +59,10 @@ frontend/src/app/
 ├── core/
 │   ├── services/        → Api (base), ArticulosService, SesionService, CarritoService
 │   ├── guards/          → sesionGuard (rutas que exigen iniciar sesión)
-│   └── models/          → interfaces TypeScript: Articulo, Usuario, ItemCarrito…
-├── components/          → componentes reutilizables (sin llamadas HTTP)
+│   ├── interceptors/    → sesionVencidaInterceptor (401 → inicio de sesión)
+│   ├── mocks/           → datos de prueba que imitan la API (environment.usarDatosDePrueba)
+│   └── models/          → interfaces TypeScript: Articulo, Usuario, ItemCarrito, ErrorApi…
+├── components/          → Buscador, PanelFiltros, TarjetaArticulo (sin llamadas HTTP)
 ├── pages/               → una carpeta por vista (las que tienen ruta)
 ├── app.routes.ts
 └── app.ts / app.html    → encabezado + <router-outlet>
@@ -78,17 +80,17 @@ Regla: **las páginas llaman a los servicios; los componentes reutilizables solo
 | `/registro` | Registro | Libre | 06 | T33 |
 | `/carrito` | Carrito de compras | **Con sesión** (`sesionGuard`) | 07, 08 | T46 |
 
-La vista ampliada se muestra como **ventana superpuesta** sobre el catálogo (wireframe 03). Tener su propia ruta permite cerrarla con la ✕ o con el botón *atrás* del navegador, y compartir el enlace de un artículo.
+La vista ampliada (wireframe 03) quedó implementada como **página propia** con botón *✕ Cerrar* y tecla Escape, que regresan al catálogo conservando la búsqueda. Tener su propia ruta permite usar el botón *atrás* del navegador y compartir el enlace de un artículo.
 
 ### 2.3 Componentes
 
 | Componente | Tipo | Qué hace | Requisito | Tarea |
 | --- | --- | --- | --- | --- |
-| `App` (encabezado) | Estructura | Logo, buscador, botón *Iniciar sesión* o nombre del usuario, botón *Carrito (n)* | R01, R02, R06 | T24 |
+| `App` (encabezado) | Estructura | Logo, buscador, *Iniciar sesión* y *Registrarse* o "Hola, nombre" y *Cerrar sesión*, enlace *Carrito* | R01, R02, R06 | T24, T33 |
 | `Buscador` | Reutilizable | Caja "Buscar por nombre…"; emite el texto escrito | R02 | T32 |
 | `TarjetaArticulo` | Reutilizable | Imagen, categoría · marca, nombre, precio, stock o **"Agotado"**, botón *Ver detalle* | R04, R07 | T27 |
 | `PanelFiltros` | Reutilizable | Categoría, marca, precio mín./máx., *Aplicar* y **"Limpiar filtros"** | R03 | T45 |
-| `SelectorCantidad` | Reutilizable | Botones − / + con mínimo 1 y máximo igual al stock | R05, R06 | T47 |
+| Selector de cantidad | Dentro de la página | Botones − / + y campo numérico, mínimo 1 y máximo igual al stock. **No quedó como componente aparte:** está en `DetalleArticulo` (T47) y en `Carrito` (T46), con comportamientos distintos (elegir antes de agregar / cambiar al instante) | R05, R06 | T46, T47 |
 | `Catalogo` | Página | Une buscador, filtros y la grilla de tarjetas; muestra "Mostrando n artículos" o **"Sin resultados"** | R02, R03, R07 | T32 |
 | `DetalleArticulo` | Página | Vista ampliada con descripción y características; cantidad y *Agregar al carrito*; avisos de stock y de sesión | R04, R05 | T27, T47 |
 | `IniciarSesion` | Página | Formulario de correo y contraseña; mensaje **"Correo o contraseña inválidos"** | R01 | T33 |
@@ -102,15 +104,17 @@ La vista ampliada se muestra como **ventana superpuesta** sobre el catálogo (wi
 | `Api` (ya existe, T24) | Antepone `environment.apiUrl` (`/api`) y envía las cookies (`withCredentials`) | Todos |
 | `ArticulosService` | Listar, buscar, filtrar y consultar el detalle; opciones de filtros | `/articulos`, `/categorias`, `/marcas` |
 | `SesionService` | Registro, inicio y cierre de sesión. Guarda el usuario actual en un `signal` que lee el encabezado | `/auth/*` |
-| `CarritoService` | Agregar, cambiar cantidad, eliminar. Guarda el carrito y los totales en `signals` para el contador del encabezado | `/carrito/*` |
+| `CarritoService` | Consultar, agregar, cambiar cantidad y eliminar. No guarda estado: cada vista usa el carrito completo que devuelve la API | `/carrito/*` |
 
-**Estado:** con `signal` y `computed` dentro de los servicios. No se usa NgRx ni otra librería de estado.
+**Estado:** con `signal` y `computed` (el usuario actual en `SesionService`; el resto en cada página). No se usa NgRx ni otra librería de estado.
+
+**Datos de prueba:** con `environment.usarDatosDePrueba = true` (solo `environment.development.ts`), `datosPruebaInterceptor` responde las rutas de la API con la misma forma de `docs/api.md`, para trabajar sin Flask. Cuenta de prueba: `demo@tecnoshop.com` / `Demo1234`.
 
 ### 2.5 Manejo de sesión en el frontend
 
 1. Al arrancar, `SesionService` llama a `GET /api/auth/me` para saber si ya hay sesión iniciada (la cookie sigue viva tras recargar la página).
 2. `sesionGuard` protege `/carrito`: sin sesión, redirige a `/iniciar-sesion?volver=/carrito`.
-3. En el detalle, *Agregar al carrito* sin sesión lleva al inicio de sesión (R05) y, tras iniciar sesión, devuelve al artículo.
+3. En el detalle, *Agregar al carrito* sin sesión lleva a `/iniciar-sesion?volver=/articulo/<id>` (R05) y, tras iniciar sesión, devuelve al artículo. `volver` solo acepta rutas internas.
 4. Si la API responde `401` fuera de `/auth/*` (por ejemplo, el token venció tras 1 hora), `sesionVencidaInterceptor` limpia el usuario y envía al inicio de sesión.
 5. CSRF: `withXsrfConfiguration` copia la cookie `csrf_access_token` en el encabezado `X-CSRF-TOKEN` en cada `POST`, `PUT` y `DELETE`.
 
@@ -129,11 +133,13 @@ backend/
 │   ├── seguridad.py     → configuración de JWT y CSRF            (T31)
 │   ├── schema.sql       → tablas, vistas, triggers y categorías base
 │   └── routes/
-│       ├── salud.py     → GET /api/salud                  (T25, ya existe)
-│       ├── articulos.py → catálogo, búsqueda y filtros     (T30, T42)
+│       ├── salud.py     → GET /api/salud                  (T25)
+│       ├── articulos.py → catálogo, búsqueda, filtros, /categorias y /marcas (T30, T42)
 │       ├── auth.py      → registro, inicio y cierre sesión (T31)
 │       └── carrito.py   → carrito y totales                (T43)
 ├── tests/               → pytest: un archivo por blueprint (T51)
+├── verificar_bd.py      → revisa R07 y la integridad de la BD (T54)
+├── TECNOSHOP.db.sql     → volcado con el catálogo real (ver base-de-datos.md §6)
 └── requirements.txt
 ```
 
@@ -151,7 +157,7 @@ Cada archivo de `routes/` es un **Blueprint** con `url_prefix="/api"`, igual que
 
 ## 4. Modelo de datos
 
-Definido en `backend/app/schema.sql` (T19). Resumen:
+Definido en `backend/app/schema.sql` (T19). El detalle de cada tabla, las reglas de integridad y cómo crear y cargar la base están en [`docs/base-de-datos.md`](base-de-datos.md) (T63). Resumen:
 
 ```mermaid
 erDiagram
@@ -218,17 +224,19 @@ sequenceDiagram
 
     C->>D: elige cantidad y pulsa "Agregar al carrito"
     alt sin sesión
-        D-->>C: redirige a /iniciar-sesion
+        D-->>C: redirige a /iniciar-sesion?volver=/articulo/id
+    else cantidad > stock mostrado
+        D-->>C: "Solo hay N unidades disponibles" (no llama a la API)
     else con sesión
         D->>CS: agregar(articuloId, cantidad)
         CS->>API: POST /carrito/items
         API->>DB: valida stock e inserta o actualiza
-        alt cantidad > stock
+        alt lo del carrito + lo nuevo > stock
             API-->>D: 409 STOCK_INSUFICIENTE
-            D-->>C: aviso y no se agrega
+            D-->>C: aviso con el mensaje de la API y no se agrega
         else correcto
-            API-->>CS: 201 + carrito con totales
-            CS-->>C: contador "Carrito (n)" actualizado
+            API-->>D: 201 + carrito con totales
+            D-->>C: "N unidades agregadas al carrito" + enlace Ver carrito
         end
     end
 ```
@@ -264,8 +272,8 @@ El contrato completo está en [`docs/api.md`](api.md) (T20, JP). Resumen de lo q
 | R02 | `Buscador`, `Catalogo` | `GET /articulos?q=` | `articulos` (índice por nombre) |
 | R03 | `PanelFiltros`, `Catalogo` | `GET /articulos?…`, `/categorias`, `/marcas` | `categorias`, `marcas`, índices de precio |
 | R04 | `TarjetaArticulo`, `DetalleArticulo` | `GET /articulos/<id>` | `v_articulos`, `caracteristicas` |
-| R05 | `SelectorCantidad`, `DetalleArticulo`, `sesionGuard` | `POST /carrito/items` | `carrito_items` + *trigger* de stock |
-| R06 | `Carrito`, `SelectorCantidad` | `GET/PUT/DELETE /carrito…` | `v_carrito_detalle`, `v_carrito_resumen` |
+| R05 | `DetalleArticulo` (selector y botón), `SesionService` | `POST /carrito/items` | `carrito_items` + *trigger* de stock |
+| R06 | `Carrito`, `sesionGuard` | `GET/PUT/DELETE /carrito…` | `v_carrito_detalle`, `v_carrito_resumen` |
 | R07 | `Catalogo`, `TarjetaArticulo` | `GET /articulos` | Seed de 20 o más artículos (T26, T29) |
 
 ---
@@ -304,3 +312,4 @@ El contrato completo está en [`docs/api.md`](api.md) (T20, JP). Resumen de lo q
 | --- | --- | --- | --- |
 | 1.0 | 21-11-2026 | Versión inicial | JSO |
 | 1.1 | 22-11-2026 | Alinea sesión (D3), sección 6 y flujos con el contrato de T20 (`docs/api.md`) | JSO |
+| 1.2 | 08-12-2026 | Actualiza el documento a lo implementado (T63): estructura de carpetas, vista ampliada como página, encabezado, selector de cantidad dentro de las páginas, `CarritoService` sin estado, datos de prueba, flujo de R05 y archivos del backend | JSO |
