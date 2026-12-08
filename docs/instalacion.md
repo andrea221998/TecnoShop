@@ -50,27 +50,25 @@ Luego instalar las dependencias (Flask, flask-cors, flask-jwt-extended y pytest)
 pip install -r requirements.txt
 ```
 
-### 3.2 Crear la base de datos
+### 3.2 Crear la base de datos con el catálogo completo
 
-La base de datos es un archivo SQLite que se crea en `backend/instance/tecnoshop.db` (esa carpeta no se sube al repositorio).
+La base de datos es un archivo SQLite en `backend/instance/tecnoshop.db` (esa carpeta no se sube al repositorio).
 
-```bash
-flask --app app init-db
-```
-
-Este comando **borra y vuelve a crear** las tablas desde `app/schema.sql`. Después hay que cargar los artículos:
+`TECNOSHOP.db.sql` trae la base completa: las tablas, las vistas, los disparadores y el catálogo real de **20 artículos, 5 por categoría** (R07). Se carga sobre una base vacía, así que este comando borra la anterior si existe y la crea de nuevo:
 
 ```bash
-python -c "import sqlite3; c=sqlite3.connect('instance/tecnoshop.db'); c.executescript(open('datos_prueba.sql', encoding='utf-8').read())"
+python -c "import os, sqlite3; os.makedirs('instance', exist_ok=True); p='instance/tecnoshop.db'; os.path.exists(p) and os.remove(p); sqlite3.connect(p).executescript(open('TECNOSHOP.db.sql', encoding='utf-8').read())"
 ```
 
-`datos_prueba.sql` es el catálogo de prueba para desarrollo. Para comprobar que la base cumple R07 (al menos 20 artículos, 5 por categoría, sin campos vacíos):
+Para comprobar que la base cumple R07 (al menos 20 artículos, 5 por categoría, sin campos vacíos):
 
 ```bash
 python verificar_bd.py
 ```
 
-Devuelve "código de salida 0" si todo está bien.
+Debe terminar con código de salida 0.
+
+> **Solo para desarrollo:** `flask --app app init-db` crea las tablas vacías desde `app/schema.sql` y `datos_prueba.sql` agrega 5 artículos de prueba. Esa base **no** cumple R07, así que no se usa para probar la entrega. No combinen los dos caminos: `TECNOSHOP.db.sql` falla si se carga encima de una base creada con `init-db`.
 
 ### 3.3 Encender la API
 
@@ -124,5 +122,6 @@ npm test -- --watch=false
 | "No se pudo cargar el catálogo" | Flask apagado con `usarDatosDePrueba: false` | Encender la API (3.3) o volver a `true` |
 | `flask: command not found` | El entorno virtual no está activo | Activarlo (3.1) |
 | `no such table: articulos` | La base no se creó o se borró | Ejecutar de nuevo 3.2 |
+| `UNIQUE constraint failed` o `view v_articulos already exists` | Se cargó `TECNOSHOP.db.sql` encima de una base creada con `init-db` | Usar el comando de 3.2, que borra la base antes de cargarla |
 | El puerto 4200 o 5000 está ocupado | Otra copia del proyecto sigue corriendo | Cerrarla o usar `npm start -- --port 4300` |
 | `npm install` falla | Versión de Node menor a 22 | Actualizar Node.js |
