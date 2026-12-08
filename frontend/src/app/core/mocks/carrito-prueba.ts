@@ -5,7 +5,7 @@ import { ARTICULOS_PRUEBA } from './articulos-prueba';
 import { responder } from './respuesta-prueba';
 
 /**
- * Simula GET, PUT y DELETE de /carrito (docs/api.md §5) para trabajar la vista sin Flask.
+ * Simula GET, POST, PUT y DELETE de /carrito (docs/api.md §5) para trabajar la vista sin Flask.
  * Arranca con dos artículos para que la vista se pueda probar de una vez; vive en memoria.
  */
 const INICIAL: [number, number][] = [
@@ -25,6 +25,10 @@ export function manejarCarritoPrueba(
 ): Observable<HttpEvent<unknown>> | null {
   if (req.method === 'GET' && ruta === '/carrito') {
     return responder(200, carritoCompleto());
+  }
+
+  if (req.method === 'POST' && ruta === '/carrito/items') {
+    return agregar(req.body as { articulo_id?: unknown; cantidad?: unknown } | null);
   }
 
   const item = ruta.match(/^\/carrito\/items\/(\d+)$/);
@@ -59,6 +63,35 @@ export function manejarCarritoPrueba(
   }
 
   return null;
+}
+
+/** POST /carrito/items: suma a lo que ya había y nunca supera el stock (R05). */
+function agregar(cuerpo: { articulo_id?: unknown; cantidad?: unknown } | null) {
+  const id = cuerpo?.articulo_id;
+  const cantidad = cuerpo?.cantidad;
+  if (typeof id !== 'number' || !Number.isInteger(id)) {
+    return responder(400, fallo('DATOS_INVALIDOS', 'articulo_id debe ser un número entero'));
+  }
+  if (typeof cantidad !== 'number' || !Number.isInteger(cantidad) || cantidad < 1) {
+    return responder(
+      400,
+      fallo('DATOS_INVALIDOS', 'La cantidad debe ser un número entero mayor o igual a 1'),
+    );
+  }
+  const articulo = ARTICULOS_PRUEBA.find((a) => a.id === id);
+  if (!articulo) {
+    return responder(404, fallo('ARTICULO_NO_EXISTE', 'El artículo no existe'));
+  }
+  const total = (lineas.get(id) ?? 0) + cantidad;
+  if (total > articulo.stock) {
+    const mensaje =
+      articulo.stock === 0
+        ? 'El artículo está agotado'
+        : `Solo hay ${articulo.stock} unidades disponibles`;
+    return responder(409, fallo('STOCK_INSUFICIENTE', mensaje));
+  }
+  lineas.set(id, total);
+  return responder(201, carritoCompleto());
 }
 
 function carritoCompleto(): CarritoCompleto {

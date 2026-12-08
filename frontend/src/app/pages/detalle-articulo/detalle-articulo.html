@@ -57,6 +57,57 @@
         }
 
         <!-- T47 · R05: selector de cantidad y botón "Agregar al carrito" -->
+        <div class="compra">
+          @if (!a.agotado) {
+            <label class="etiqueta" for="cantidad">Cantidad</label>
+            <div class="cantidad" role="group" aria-label="Cantidad">
+              <button
+                type="button"
+                aria-label="Quitar una unidad"
+                [disabled]="cantidad() <= 1 || agregando()"
+                (click)="sumar(-1, a.stock)"
+              >
+                −
+              </button>
+              <input
+                id="cantidad"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                [max]="a.stock"
+                [value]="cantidad()"
+                [disabled]="agregando()"
+                (input)="escribir($event)"
+              />
+              <button
+                type="button"
+                aria-label="Agregar una unidad"
+                [disabled]="cantidad() >= a.stock || agregando()"
+                (click)="sumar(1, a.stock)"
+              >
+                +
+              </button>
+            </div>
+          }
+
+          <button
+            type="button"
+            class="agregar"
+            [disabled]="a.agotado || agregando()"
+            (click)="agregar(a)"
+          >
+            {{ a.agotado ? 'Agotado' : agregando() ? 'Agregando…' : 'Agregar al carrito' }}
+          </button>
+
+          @if (aviso(); as av) {
+            <p class="aviso-compra" [class.exito]="av.tipo === 'exito'" role="status">
+              {{ av.mensaje }}
+              @if (av.tipo === 'exito') {
+                <a class="enlace" routerLink="/carrito">Ver carrito</a>
+              }
+            </p>
+          }
+        </div>
       </div>
     </article>
   }
