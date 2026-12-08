@@ -21,7 +21,7 @@
   aspect-ratio: 4 / 3;
   margin-bottom: 0.75rem;
   border-radius: 6px;
-  background: var(--fondo-suave);
+  background: var(--fondo-foto);
   overflow: hidden;
 }
 
@@ -89,4 +89,23 @@
 .imagen:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .tarjeta {
+    padding: 0.6rem;
+  }
+
+  .nombre {
+    font-size: 0.95rem;
+  }
+
+  .precio {
+    font-size: 1.05rem;
+  }
+
+  .boton {
+    min-height: var(--toque);
+    box-sizing: border-box;
+  }
 }

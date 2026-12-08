@@ -1,32 +1,45 @@
-/* Colores neutros provisionales: la paleta final se vota en el equipo (diseño.md §9) y se aplica en T49. */
+/*
+ * Paleta B · Índigo Menta, elegida por el equipo (diseño.md §9) y aplicada en T49.
+ * Índigo para las acciones principales y menta como acento. Todos los textos cumplen
+ * contraste AA (4.5:1) sobre su fondo, en modo claro y oscuro.
+ * Para ajustar un tono basta cambiarlo aquí: los componentes solo usan estas variables.
+ */
 :root {
   --fondo: #ffffff;
-  --fondo-suave: #f2f2f2;
-  --texto: #1f1f1f;
-  --texto-suave: #5c5c5c;
-  --borde: #d0d0d0;
-  --primario: #444444;
+  --fondo-suave: #f3f3fb;
+  --texto: #1c1b33;
+  --texto-suave: #55536f;
+  --borde: #d8d8ea;
+  --primario: #4338ca;
   --sobre-primario: #ffffff;
-  --deshabilitado: #dddddd;
-  --acento: #1a66d9;
+  --deshabilitado: #e3e3ef;
+  --acento: #4338ca;
+  --menta: #0f766e;
+  --menta-suave: #ccfbf1;
   --error: #b3261e;
-  --exito: #1e7a34;
+  --exito: #0f766e;
+  /* Fondo de las fotos: casi todas traen fondo blanco, así no se ven "recortadas" en modo oscuro. */
+  --fondo-foto: #ffffff;
+  /* Alto mínimo de botones y enlaces en pantallas táctiles (WCAG 2.5.8). */
+  --toque: 44px;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fondo: #1b1b1b;
-    --fondo-suave: #2a2a2a;
-    --texto: #ececec;
-    --texto-suave: #b0b0b0;
-    --borde: #444444;
-    --primario: #e0e0e0;
-    --sobre-primario: #1b1b1b;
-    --deshabilitado: #3a3a3a;
-    --acento: #7fb0ff;
+    --fondo: #14132b;
+    --fondo-suave: #1e1d3a;
+    --texto: #ecebfa;
+    --texto-suave: #b4b2d4;
+    --borde: #37355f;
+    --primario: #818cf8;
+    --sobre-primario: #14132b;
+    --deshabilitado: #2c2a4f;
+    --acento: #a5b4fc;
+    --menta: #5eead4;
+    --menta-suave: #134e4a;
     --error: #ff8a80;
-    --exito: #7ddc94;
+    --exito: #5eead4;
     color-scheme: dark;
   }
 }

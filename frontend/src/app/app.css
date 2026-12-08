@@ -1,18 +1,21 @@
 .encabezado {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
   padding: 1rem;
-  border-bottom: 1px solid var(--borde);
+  border-bottom: 3px solid var(--menta);
   background: var(--fondo-suave);
 }
 
 .marca {
-  font-weight: 700;
+  font-weight: 800;
   font-size: 1.4rem;
   text-decoration: none;
-  color: inherit;
+  color: var(--primario);
 }
 
 .buscador {
@@ -43,7 +46,8 @@ nav button {
 }
 
 nav a.activo {
-  border-color: var(--texto);
+  border-color: var(--menta);
+  background: var(--menta-suave);
   font-weight: 700;
 }
 
@@ -52,6 +56,32 @@ nav button:focus-visible,
 .marca:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .encabezado {
+    gap: 0.6rem;
+    padding: 0.75rem 1rem;
+  }
+
+  nav {
+    width: 100%;
+  }
+
+  /* "Hola, nombre" en su propia línea y los botones repartidos en el ancho. */
+  .saludo {
+    flex-basis: 100%;
+  }
+
+  nav a,
+  nav button {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: var(--toque);
+  }
 }
 
 .contenido {

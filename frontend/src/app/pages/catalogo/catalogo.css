@@ -49,3 +49,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* En celular caben dos tarjetas por fila: se ven más productos sin tanto desplazamiento. */
+@media (max-width: 480px) {
+  .grilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+}
