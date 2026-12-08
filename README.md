@@ -24,6 +24,11 @@ npm start
 
 Abre <http://localhost:4200>. Requiere Node.js 22+. Más detalles en [frontend/README.md](frontend/README.md).
 
+## Documentación
+
+- [Instalación paso a paso](docs/instalacion.md): backend, base de datos y frontend.
+- [Manual de usuario](docs/manual-usuario.md): cómo buscar, filtrar, ver artículos y usar el carrito.
+
 ## Equipo
 
 | Integrante | Iniciales | Rol TSPi |
