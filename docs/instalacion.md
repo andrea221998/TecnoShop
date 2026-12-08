@@ -100,7 +100,7 @@ Abrir <http://localhost:4200>. `npm start` usa `proxy.conf.json`, que reenvía l
 
 ### 4.1 Datos de prueba o API real
 
-En `frontend/src/environments/environment.ts`:
+`npm start` usa `frontend/src/environments/environment.development.ts`. El interruptor se cambia en ese archivo:
 
 | Valor de `usarDatosDePrueba` | Qué pasa |
 | --- | --- |
@@ -108,6 +108,8 @@ En `frontend/src/environments/environment.ts`:
 | `false` | Todo se pide a la API real. Flask debe estar encendido (sección 3.3) y hay que crear una cuenta en **Registrarse**. |
 
 Después de cambiar el valor, detener `npm start` (Ctrl+C) y volver a ejecutarlo.
+
+`environment.ts` (sin `.development`) es para la versión compilada con `npm run build` y siempre usa la API real.
 
 ### 4.2 Pruebas del frontend
 
