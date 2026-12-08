@@ -1,10 +1,10 @@
-"""Catálogo de artículos – T30 (R02, R04, R07).
+"""Catálogo de artículos – T30 (R02, R04, R07) y T42 (R03).
 
-GET /api/articulos            lista y búsqueda por nombre (?q=)
+GET /api/articulos            lista, búsqueda por nombre (?q=) y filtros:
+                              ?marca_id= &categoria_id= &precio_min= &precio_max=
 GET /api/articulos/<id>       detalle para la vista ampliada
-
-Los filtros de marca, categoría y precio (R03) se agregan en la T42:
-solo hay que sumar condiciones y parámetros en _filtros().
+GET /api/categorias           opciones del filtro de categoría
+GET /api/marcas               opciones del filtro de marca
 """
 from flask import Blueprint, jsonify, request
 
@@ -20,19 +20,58 @@ SELECT_ARTICULOS = """
 """
 
 
+class FiltroInvalido(ValueError):
+    """Un parámetro de la URL no es válido (se responde 400)."""
+
+
+def _entero_opcional(args, nombre):
+    """Lee un parámetro entero >= 0. Vacío o ausente -> None."""
+    valor = args.get(nombre, "").strip()
+    if not valor:
+        return None
+    # isdecimal() y no isdigit(): isdigit() acepta "²" y "³", que int() no sabe convertir.
+    # isdecimal() solo acepta los dígitos que int() sí convierte. Rechaza negativos,
+    # decimales y texto ("abc", "-5", "1.5").
+    if not valor.isdecimal():
+        raise FiltroInvalido(f"El parámetro {nombre} debe ser un número entero positivo")
+    return int(valor)
+
+
 def _filtros(args):
     """Convierte los parámetros de la URL en condiciones SQL y sus valores.
 
     El texto del usuario SIEMPRE va como parámetro (?), nunca dentro del SQL.
+    Los filtros se combinan con AND: solo aparecen los artículos que cumplen todos.
     """
     condiciones, parametros = [], []
 
+    # R02: búsqueda por nombre
     q = args.get("q", "").strip()
     if q:
         condiciones.append("normalizar(nombre) LIKE ?")
         parametros.append(f"%{normalizar(q)}%")
 
-    # T42: aquí se agregan marca_id, categoria_id, precio_min y precio_max
+    # R03: búsqueda avanzada
+    marca_id = _entero_opcional(args, "marca_id")
+    categoria_id = _entero_opcional(args, "categoria_id")
+    precio_min = _entero_opcional(args, "precio_min")
+    precio_max = _entero_opcional(args, "precio_max")
+
+    if precio_min is not None and precio_max is not None and precio_min > precio_max:
+        raise FiltroInvalido("El precio mínimo no puede ser mayor que el precio máximo")
+
+    if marca_id is not None:
+        condiciones.append("marca_id = ?")
+        parametros.append(marca_id)
+    if categoria_id is not None:
+        condiciones.append("categoria_id = ?")
+        parametros.append(categoria_id)
+    if precio_min is not None:
+        condiciones.append("precio >= ?")
+        parametros.append(precio_min)
+    if precio_max is not None:
+        condiciones.append("precio <= ?")
+        parametros.append(precio_max)
 
     return condiciones, parametros
 
@@ -80,7 +119,10 @@ def _a_json(fila, caracteristicas, con_descripcion=False):
 @bp.get("/articulos")
 def listar_articulos():
     db = get_db()
-    condiciones, parametros = _filtros(request.args)
+    try:
+        condiciones, parametros = _filtros(request.args)
+    except FiltroInvalido as e:
+        return error("DATOS_INVALIDOS", str(e), 400)
 
     sql = SELECT_ARTICULOS
     if condiciones:
@@ -103,3 +145,15 @@ def detalle_articulo(articulo_id):
 
     caracteristicas = _caracteristicas_por_articulo(db, [articulo_id])
     return jsonify(_a_json(fila, caracteristicas.get(articulo_id, []), con_descripcion=True))
+
+
+@bp.get("/categorias")
+def listar_categorias():
+    filas = get_db().execute("SELECT id, nombre FROM categorias ORDER BY id").fetchall()
+    return jsonify([{"id": f["id"], "nombre": f["nombre"]} for f in filas])
+
+
+@bp.get("/marcas")
+def listar_marcas():
+    filas = get_db().execute("SELECT id, nombre FROM marcas ORDER BY nombre").fetchall()
+    return jsonify([{"id": f["id"], "nombre": f["nombre"]} for f in filas])

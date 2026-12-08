@@ -109,3 +109,69 @@ def test_ruta_inexistente_responde_json(client):
     r = client.get("/api/no-existe")
     assert r.status_code == 404
     assert r.get_json()["error"]["codigo"] == "NO_ENCONTRADO"
+
+
+# ---------- R03: búsqueda avanzada (T42) ----------
+# Datos de prueba: Galaxy A55 (Samsung, Celulares, 1.899.000), Galaxy S24 (Samsung, Celulares, 3.999.000),
+# IdeaPad (Lenovo, Computadores, 2.499.000), Sony (Audífonos, 259.000), JBL Flip 6 (Parlantes, 549.000)
+
+def test_filtro_por_marca(client):
+    assert nombres(client.get("/api/articulos?marca_id=1")) == ["Galaxy A55", "Galaxy S24"]
+
+
+def test_filtro_por_categoria(client):
+    assert nombres(client.get("/api/articulos?categoria_id=4")) == ["Parlante JBL Flip 6"]
+
+
+def test_filtro_por_rango_de_precio_incluye_los_limites(client):
+    r = client.get("/api/articulos?precio_min=549000&precio_max=2499000")
+    assert nombres(r) == ["Galaxy A55", "IdeaPad Slim 3", "Parlante JBL Flip 6"]
+
+
+def test_filtros_combinados_con_and(client):
+    r = client.get("/api/articulos?marca_id=1&precio_max=2000000")
+    assert nombres(r) == ["Galaxy A55"]
+
+
+def test_filtros_combinados_con_busqueda_por_nombre(client):
+    r = client.get("/api/articulos?q=galaxy&precio_min=3000000")
+    assert nombres(r) == ["Galaxy S24"]
+
+
+def test_filtros_sin_coincidencias_devuelven_lista_vacia(client):
+    r = client.get("/api/articulos?marca_id=2&categoria_id=1")
+    assert r.status_code == 200
+    assert r.get_json() == []
+
+
+def test_filtros_vacios_equivalen_a_limpiar_filtros(client):
+    r = client.get("/api/articulos?q=&marca_id=&categoria_id=&precio_min=&precio_max=")
+    assert len(r.get_json()) == 5
+
+
+@pytest.mark.parametrize("consulta", [
+    "precio_min=abc", "precio_max=-5", "precio_min=1.5", "marca_id=uno",
+    "precio_min=3000000&precio_max=1000",
+])
+def test_filtros_invalidos_responden_400(client, consulta):
+    r = client.get(f"/api/articulos?{consulta}")
+    assert r.status_code == 400
+    assert r.get_json()["error"]["codigo"] == "DATOS_INVALIDOS"
+
+
+@pytest.mark.parametrize("valor", ["²", "³", "¹"])
+def test_digitos_superindice_responden_400_y_no_500(client, valor):
+    # isdigit() los acepta, pero int() falla: antes de la corrección respondía 500
+    r = client.get("/api/articulos", query_string={"precio_max": valor})
+    assert r.status_code == 400
+    assert r.get_json()["error"]["codigo"] == "DATOS_INVALIDOS"
+
+
+def test_listar_categorias(client):
+    assert [c["nombre"] for c in client.get("/api/categorias").get_json()] == [
+        "Celulares", "Computadores", "Audífonos", "Parlantes"]
+
+
+def test_listar_marcas_en_orden_alfabetico(client):
+    assert [m["nombre"] for m in client.get("/api/marcas").get_json()] == [
+        "JBL", "Lenovo", "Samsung", "Sony"]
