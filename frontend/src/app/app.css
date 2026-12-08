@@ -7,15 +7,15 @@
   align-items: center;
   gap: 1rem;
   padding: 1rem;
-  border-bottom: 1px solid var(--borde);
+  border-bottom: 3px solid var(--menta);
   background: var(--fondo-suave);
 }
 
 .marca {
-  font-weight: 700;
+  font-weight: 800;
   font-size: 1.4rem;
   text-decoration: none;
-  color: inherit;
+  color: var(--primario);
 }
 
 .buscador {
@@ -46,7 +46,8 @@ nav button {
 }
 
 nav a.activo {
-  border-color: var(--texto);
+  border-color: var(--menta);
+  background: var(--menta-suave);
   font-weight: 700;
 }
 

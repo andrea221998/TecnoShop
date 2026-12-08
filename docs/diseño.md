@@ -294,7 +294,7 @@ El contrato completo está en [`docs/api.md`](api.md) (T20, JP). Resumen de lo q
 ## 9. Puntos para la inspección (T22)
 
 1. **Botón "Confirmar pedido"** (wireframe 07): la confirmación del pedido está **fuera del alcance** (plan 1.4.2). Propuesta: quitarlo o dejarlo deshabilitado con el texto "Próximamente".
-2. **Paleta de colores:** pendiente la votación entre A (Azul Glaciar) y B (Índigo Menta), según el archivo de Figma. Se aplica en T49.
+2. **Paleta de colores:** el equipo eligió **B (Índigo Menta)**. Se aplicó en T49 como variables CSS en `frontend/src/styles.css` (índigo para las acciones principales, menta como acento), con modo claro y oscuro y contraste AA.
 3. **Puerto del backend:** se usa el `5000` (el de Flask por defecto). En algunos equipos Windows ese puerto ya está ocupado por el sistema; en ese caso se corre Flask con `--port 5001` y se ajusta `target` en `frontend/proxy.conf.json`.
 4. **Imágenes:** el seed usa URLs externas en `imagen_url`, y el repositorio también trae la carpeta `backend/IMAGENES TECNOSHOP/`. Hay que decidir una sola fuente para cumplir con "sin imágenes rotas" (R07). Propuesta: servir las imágenes locales desde Flask (`/static/articulos/…`) con nombres sin espacios.
 
