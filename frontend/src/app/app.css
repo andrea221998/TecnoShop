@@ -1,4 +1,7 @@
 .encabezado {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -52,6 +55,32 @@ nav button:focus-visible,
 .marca:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .encabezado {
+    gap: 0.6rem;
+    padding: 0.75rem 1rem;
+  }
+
+  nav {
+    width: 100%;
+  }
+
+  /* "Hola, nombre" en su propia línea y los botones repartidos en el ancho. */
+  .saludo {
+    flex-basis: 100%;
+  }
+
+  nav a,
+  nav button {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: var(--toque);
+  }
 }
 
 .contenido {

@@ -11,6 +11,10 @@
   --acento: #1a66d9;
   --error: #b3261e;
   --exito: #1e7a34;
+  /* Fondo de las fotos: casi todas traen fondo blanco, así no se ven "recortadas" en modo oscuro. */
+  --fondo-foto: #ffffff;
+  /* Alto mínimo de botones y enlaces en pantallas táctiles (WCAG 2.5.8). */
+  --toque: 44px;
   color-scheme: light;
 }
 
