@@ -29,7 +29,10 @@ def _entero_opcional(args, nombre):
     valor = args.get(nombre, "").strip()
     if not valor:
         return None
-    if not valor.isdigit():   # rechaza negativos, decimales y texto ("abc", "-5", "1.5")
+    # isdecimal() y no isdigit(): isdigit() acepta "²" y "³", que int() no sabe convertir.
+    # isdecimal() solo acepta los dígitos que int() sí convierte. Rechaza negativos,
+    # decimales y texto ("abc", "-5", "1.5").
+    if not valor.isdecimal():
         raise FiltroInvalido(f"El parámetro {nombre} debe ser un número entero positivo")
     return int(valor)
 

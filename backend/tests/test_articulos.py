@@ -159,6 +159,14 @@ def test_filtros_invalidos_responden_400(client, consulta):
     assert r.get_json()["error"]["codigo"] == "DATOS_INVALIDOS"
 
 
+@pytest.mark.parametrize("valor", ["²", "³", "¹"])
+def test_digitos_superindice_responden_400_y_no_500(client, valor):
+    # isdigit() los acepta, pero int() falla: antes de la corrección respondía 500
+    r = client.get("/api/articulos", query_string={"precio_max": valor})
+    assert r.status_code == 400
+    assert r.get_json()["error"]["codigo"] == "DATOS_INVALIDOS"
+
+
 def test_listar_categorias(client):
     assert [c["nombre"] for c in client.get("/api/categorias").get_json()] == [
         "Celulares", "Computadores", "Audífonos", "Parlantes"]
